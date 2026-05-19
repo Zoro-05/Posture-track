@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostureAI — Stay Straight</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00ff88;
+    --accent2: #ff3c6e;
+    --warn: #ffb800;
+    --text: #e8e8f0;
+    --muted: #4a4a6a;
+    --good: #00ff88;
+    --bad: #ff3c6e;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+  }
+  .logo span { color: var(--accent); }
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    background: var(--surface);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .status-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1.5s infinite; }
+  .status-dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    height: calc(100vh - 61px);
+  }
+
+  /* Left - camera area */
+  .camera-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    border-right: 1px solid var(--border);
+    background: radial-gradient(ellipse at center, #0f0f1a 0%, #0a0a0f 70%);
+  }
+
+  .cam-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 4/3;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #000;
+  }
+  #video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  #video.visible { opacity: 1; }
+  #canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1);
+  }
+
+  /* Score badge on camera */
+  .cam-score-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(10,10,15,0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    backdrop-filter: blur(8px);
+    display: none;
+  }
+  .cam-score-badge.visible { display: block; }
+  .cam-score-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    line-height: 1;
+    transition: color 0.4s;
+  }
+  .cam-score-label { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.1em; margin-top: 2px; }
+
+  /* Corner decorations */
+  .corner {
+    position: absolute;
+    width: 20px; height: 20px;
+    opacity: 0.5;
+  }
+  .corner.tl { top: -1px; left: -1px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); border-radius: 2px 0 0 0; }
+  .corner.tr { top: -1px; right: -1px; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); border-radius: 0 2px 0 0; }
+  .corner.bl { bottom: -1px; left: -1px; border-bottom: 2px solid var(--accent); border-left: 2px solid var(--accent); border-radius: 0 0 0 2px; }
+  .corner.br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); border-radius: 0 0 2px 0; }
+
+  /* Start screen overlay */
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(10,10,15,0.95);
+    border-radius: 15px;
+    z-index: 10;
+    transition: opacity 0.5s;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-icon { font-size: 3rem; opacity: 0.5; }
+  .start-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,255,136,0.3); }
+  .start-btn:active { transform: translateY(0); }
+  .start-hint { font-size: 0.65rem; color: var(--muted); text-align: center; line-height: 1.6; }
+
+  /* Alert bar */
+  .alert-bar {
+    margin-top: 1rem;
+    width: 100%;
+    max-width: 560px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    border: 1px solid transparent;
+    transition: all 0.4s;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: 0.02em;
+  }
+  .alert-bar.visible { opacity: 1; }
+  .alert-bar.good { background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.25); color: var(--good); }
+  .alert-bar.warn { background: rgba(255,184,0,0.08); border-color: rgba(255,184,0,0.25); color: var(--warn); }
+  .alert-bar.bad { background: rgba(255,60,110,0.08); border-color: rgba(255,60,110,0.25); color: var(--bad); }
+  .alert-icon { font-size: 1rem; flex-shrink: 0; }
+
+  /* Right panel */
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .panel-section {
+    padding: 1.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  /* Score ring */
+  .score-ring-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .ring-container { position: relative; width: 120px; height: 120px; }
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+  .ring-fg { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease, stroke 0.4s; }
+  .ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.8rem;
+    line-height: 1;
+    transition: color 0.4s;
+  }
+  .ring-sub { font-size: 0.55rem; color: var(--muted); letter-spacing: 0.1em; margin-top: 2px; }
+
+  /* Angle cards */
+  .angles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .angle-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .angle-name { font-size: 0.58rem; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; }
+  .angle-val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    transition: color 0.4s;
+  }
+  .angle-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .angle-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s, background 0.4s; }
+
+  /* Timer */
+  .timer-row { display: flex; justify-content: space-between; align-items: center; }
+  .timer-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: var(--accent);
+  }
+  .timer-label { font-size: 0.6rem; color: var(--muted); }
+  .streak-val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--warn);
+  }
+
+  /* Alert log */
+  .alert-log { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; scrollbar-width: thin; }
+  .log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.65rem;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: var(--surface);
+    border-left: 2px solid;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateX(10px); } to { opacity:1; transform: translateX(0); } }
+  .log-item.good { border-color: var(--good); color: var(--good); }
+  .log-item.bad { border-color: var(--bad); color: var(--bad); }
+  .log-item.warn { border-color: var(--warn); color: var(--warn); }
+  .log-time { opacity: 0.5; flex-shrink: 0; }
+
+  /* Settings */
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .setting-label { font-size: 0.68rem; color: var(--muted); }
+  .setting-val { font-size: 0.75rem; color: var(--text); font-family: var(--font-display); font-weight: 700; }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    margin-top: 4px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,255,136,0.4);
+  }
+
+  /* Mini chart */
+  #history-chart { width: 100%; height: 70px; }
+
+  /* Shake animation for bad posture */
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-4px)}
+    40%{transform:translateX(4px)}
+    60%{transform:translateX(-3px)}
+    80%{transform:translateX(3px)}
+  }
+  .shake { animation: shake 0.4s ease; }
+
+  /* Loading state */
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,15,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 15px;
+    z-index: 9;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .loading-overlay.visible { opacity: 1; pointer-events: all; }
+  .loading-spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.7rem; color: var(--muted); }
+
+  /* No detection warning */
+  .no-detect {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,184,0,0.1);
+    border: 1px solid rgba(255,184,0,0.3);
+    color: var(--warn);
+    font-size: 0.65rem;
+    padding: 6px 14px;
+    border-radius: 6px;
+    white-space: nowrap;
+    display: none;
+  }
+  .no-detect.visible { display: block; }
+
+  @media (max-width: 768px) {
+    .main-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; }
+    .camera-zone { border-right: none; border-bottom: 1px solid var(--border); }
+    .side-panel { max-height: 50vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Posture<span>AI</span></div>
+  <div class="status-pill">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">offline</span>
+  </div>
+</header>
+
+<div class="main-layout">
+  <!-- Camera Zone -->
+  <div class="camera-zone">
+    <div class="cam-wrapper" id="camWrapper">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <video id="video" playsinline autoplay muted></video>
+      <canvas id="canvas"></canvas>
+
+      <div class="cam-score-badge" id="camBadge">
+        <div class="cam-score-num" id="camScoreNum">--</div>
+        <div class="cam-score-label">POSTURE SCORE</div>
+      </div>
+
+      <div class="start-overlay" id="startOverlay">
+        <div class="start-icon">🎯</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;">Posture Monitor</div>
+        <div class="start-hint">Sit straight, shoulders back.<br>Camera stays local — nothing is uploaded.</div>
+        <button class="start-btn" id="startBtn">START SESSION</button>
+      </div>
+
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">Loading AI model...</div>
+      </div>
+
+      <div class="no-detect" id="noDetect">⚠ No person detected</div>
+    </div>
+
+    <div class="alert-bar" id="alertBar">
+      <span class="alert-icon" id="alertIcon"></span>
+      <span id="alertMsg">—</span>
+    </div>
+  </div>
+
+  <!-- Side Panel -->
+  <div class="side-panel">
+
+    <!-- Score ring -->
+    <div class="panel-section">
+      <div class="section-label">Current Score</div>
+      <div class="score-ring-wrap">
+        <div class="ring-container">
+          <svg class="ring-svg" width="120" height="120" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="50"/>
+            <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="50"
+              stroke-dasharray="314" stroke-dashoffset="314" stroke="var(--good)"/>
+          </svg>
+          <div class="ring-text">
+            <div class="ring-num" id="ringNum">--</div>
+            <div class="ring-sub">/ 100</div>
+          </div>
+        </div>
+        <div style="font-size:0.7rem;color:var(--muted);text-align:center;" id="postureLabel">Waiting for camera...</div>
+      </div>
+    </div>
+
+    <!-- Angle readings -->
+    <div class="panel-section">
+      <div class="section-label">Body Angles</div>
+      <div class="angles-grid">
+        <div class="angle-card">
+          <div class="angle-name">NECK TILT</div>
+          <div class="angle-val" id="neckVal">--°</div>
+          <div class="angle-bar"><div class="angle-bar-fill" id="neckBar" style="width:0%;background:var(--muted)"></div></div>
+        </div>
+        <div class="angle-card">
+          <div class="angle-name">SHOULDER LEVEL</div>
+          <div class="angle-val" id="shoulderVal">--°</div>
+          <div class="angle-bar"><div class="angle-bar-fill" id="shoulderBar" style="width:0%;background:var(--muted)"></div></div>
+        </div>
+        <div class="angle-card">
+          <div class="angle-name">HEAD FORWARD</div>
+          <div class="angle-val" id="headVal">--°</div>
+          <div class="angle-bar"><div class="angle-bar-fill" id="headBar" style="width:0%;background:var(--muted)"></div></div>
+        </div>
+        <div class="angle-card">
+          <div class="angle-name">SYMMETRY</div>
+          <div class="angle-val" id="symVal">--%</div>
+          <div class="angle-bar"><div class="angle-bar-fill" id="symBar" style="width:0%;background:var(--muted)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Session timer -->
+    <div class="panel-section">
+      <div class="section-label">Session</div>
+      <div class="timer-row" style="margin-bottom:12px">
+        <div>
+          <div class="timer-label">DURATION</div>
+          <div class="timer-val" id="timerVal">00:00</div>
+        </div>
+        <div style="text-align:right">
+          <div class="timer-label">GOOD POSTURE</div>
+          <div class="timer-val" id="goodTimeVal" style="color:var(--good)">0%</div>
+        </div>
+      </div>
+      <div class="timer-row">
+        <div>
+          <div class="timer-label">🔥 STREAK</div>
+          <div class="streak-val" id="streakVal">0s</div>
+        </div>
+        <div style="text-align:right">
+          <div class="timer-label">ALERTS SENT</div>
+          <div class="streak-val" id="alertCount" style="color:var(--bad)">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History sparkline -->
+    <div class="panel-section">
+      <div class="section-label">Score History</div>
+      <canvas id="history-chart"></canvas>
+    </div>
+
+    <!-- Settings -->
+    <div class="panel-section">
+      <div class="section-label">Settings</div>
+      <div class="setting-row">
+        <div class="setting-label">Alert threshold</div>
+        <div class="setting-val" id="threshDisplay">65</div>
+      </div>
+      <input type="range" id="threshSlider" min="40" max="90" value="65">
+
+      <div style="margin-top:14px" class="setting-row">
+        <div class="setting-label">Alert cooldown</div>
+        <div class="setting-val" id="cooldownDisplay">15s</div>
+      </div>
+      <input type="range" id="cooldownSlider" min="5" max="60" value="15">
+
+      <div style="margin-top:14px" class="setting-row">
+        <div class="setting-label">Skeleton overlay</div>
+        <div>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.7rem">
+            <input type="checkbox" id="skeletonToggle" checked>
+            <span>ON</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Log -->
+    <div class="panel-section">
+      <div class="section-label">Alert Log</div>
+      <div class="alert-log" id="alertLog">
+        <div style="font-size:0.65rem;color:var(--muted);">No alerts yet.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let detector = null;
+let animFrame = null;
+let sessionStart = null;
+let sessionTimer = null;
+let totalFrames = 0;
+let goodFrames = 0;
+let alertCount = 0;
+let lastAlertTime = 0;
+let goodStreak = 0;
+let maxStreak = 0;
+let scoreHistory = [];
+let running = false;
+let showSkeleton = true;
+
+// ─── DOM refs ─────────────────────────────────────────────────────────────────
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('startBtn');
+const startOverlay = document.getElementById('startOverlay');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const loadingText = document.getElementById('loadingText');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const alertBar = document.getElementById('alertBar');
+const alertIcon = document.getElementById('alertIcon');
+const alertMsg = document.getElementById('alertMsg');
+const camBadge = document.getElementById('camBadge');
+const camScoreNum = document.getElementById('camScoreNum');
+const ringFg = document.getElementById('ringFg');
+const ringNum = document.getElementById('ringNum');
+const postureLabel = document.getElementById('postureLabel');
+const noDetect = document.getElementById('noDetect');
+const neckVal = document.getElementById('neckVal');
+const shoulderVal = document.getElementById('shoulderVal');
+const headVal = document.getElementById('headVal');
+const symVal = document.getElementById('symVal');
+const neckBar = document.getElementById('neckBar');
+const shoulderBar = document.getElementById('shoulderBar');
+const headBar = document.getElementById('headBar');
+const symBar = document.getElementById('symBar');
+const timerVal = document.getElementById('timerVal');
+const goodTimeVal = document.getElementById('goodTimeVal');
+const streakVal = document.getElementById('streakVal');
+const alertCountEl = document.getElementById('alertCount');
+const alertLog = document.getElementById('alertLog');
+const threshSlider = document.getElementById('threshSlider');
+const threshDisplay = document.getElementById('threshDisplay');
+const cooldownSlider = document.getElementById('cooldownSlider');
+const cooldownDisplay = document.getElementById('cooldownDisplay');
+const skeletonToggle = document.getElementById('skeletonToggle');
+const chartCanvas = document.getElementById('history-chart');
+const chartCtx = chartCanvas.getContext('2d');
+
+// ─── Settings ─────────────────────────────────────────────────────────────────
+threshSlider.addEventListener('input', () => threshDisplay.textContent = threshSlider.value);
+cooldownSlider.addEventListener('input', () => cooldownDisplay.textContent = cooldownSlider.value + 's');
+skeletonToggle.addEventListener('change', () => showSkeleton = skeletonToggle.checked);
+
+// ─── Start ────────────────────────────────────────────────────────────────────
+startBtn.addEventListener('click', async () => {
+  loadingOverlay.classList.add('visible');
+  loadingText.textContent = 'Requesting camera...';
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } });
+    video.srcObject = stream;
+    await new Promise(r => video.onloadedmetadata = r);
+    video.play();
+    video.classList.add('visible');
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    loadingText.textContent = 'Loading AI model...';
+    detector = await poseDetection.createDetector(
+      poseDetection.SupportedModels.MoveNet,
+      { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING }
+    );
+
+    loadingOverlay.classList.remove('visible');
+    startOverlay.classList.add('hidden');
+    camBadge.classList.add('visible');
+    statusDot.classList.add('active');
+    statusText.textContent = 'live';
+
+    running = true;
+    sessionStart = Date.now();
+    startTimer();
+    detect();
+
+  } catch(e) {
+    loadingText.textContent = 'Error: ' + e.message;
+    setTimeout(() => loadingOverlay.classList.remove('visible'), 3000);
+  }
+});
+
+// ─── Timer ────────────────────────────────────────────────────────────────────
+function startTimer() {
+  sessionTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+    const m = String(Math.floor(elapsed / 60)).padStart(2,'0');
+    const s = String(elapsed % 60).padStart(2,'0');
+    timerVal.textContent = m + ':' + s;
+    if (totalFrames > 0) {
+      goodTimeVal.textContent = Math.round((goodFrames / totalFrames) * 100) + '%';
+    }
+  }, 1000);
+}
+
+// ─── Detect loop ──────────────────────────────────────────────────────────────
+async function detect() {
+  if (!running) return;
+
+  const poses = await detector.estimatePoses(video);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (poses.length === 0) {
+    noDetect.classList.add('visible');
+    animFrame = requestAnimationFrame(detect);
+    return;
+  }
+  noDetect.classList.remove('visible');
+
+  const kp = poses[0].keypoints;
+  const kpMap = {};
+  kp.forEach(k => kpMap[k.name] = k);
+
+  const score = analyzePosture(kpMap);
+  totalFrames++;
+  const thresh = parseInt(threshSlider.value);
+  if (score.total >= thresh) goodFrames++;
+
+  // Streak
+  if (score.total >= thresh) {
+    goodStreak++;
+    maxStreak = Math.max(maxStreak, goodStreak);
+  } else {
+    goodStreak = 0;
+  }
+  streakVal.textContent = goodStreak + 's';
+
+  // History
+  scoreHistory.push(score.total);
+  if (scoreHistory.length > 60) scoreHistory.shift();
+  drawChart();
+
+  // Update UI
+  updateScoreUI(score);
+
+  if (showSkeleton) drawSkeleton(kpMap, score);
+
+  // Alert
+  const now = Date.now();
+  const cooldown = parseInt(cooldownSlider.value) * 1000;
+  if (score.total < thresh && now - lastAlertTime > cooldown) {
+    triggerAlert(score);
+    lastAlertTime = now;
+  }
+
+  animFrame = requestAnimationFrame(detect);
+}
+
+// ─── Posture Analysis ─────────────────────────────────────────────────────────
+function getAngle(a, b, c) {
+  const ba = { x: a.x - b.x, y: a.y - b.y };
+  const bc = { x: c.x - b.x, y: c.y - b.y };
+  const cos = (ba.x*bc.x + ba.y*bc.y) / (Math.hypot(ba.x,ba.y) * Math.hypot(bc.x,bc.y));
+  return Math.round(Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI);
+}
+
+function analyzePosture(kp) {
+  const conf = name => kp[name] && kp[name].score > 0.3;
+  let scores = { neck: 100, shoulder: 100, head: 100, sym: 100 };
+
+  // Neck tilt (nose vs midpoint of shoulders)
+  let neckAngle = null;
+  if (conf('nose') && conf('left_shoulder') && conf('right_shoulder')) {
+    const midShoulder = {
+      x: (kp.left_shoulder.x + kp.right_shoulder.x) / 2,
+      y: (kp.left_shoulder.y + kp.right_shoulder.y) / 2
+    };
+    const dx = kp.nose.x - midShoulder.x;
+    const dy = kp.nose.y - midShoulder.y;
+    neckAngle = Math.round(Math.abs(Math.atan2(dx, -dy) * 180 / Math.PI));
+    scores.neck = Math.max(0, 100 - neckAngle * 2.5);
+  }
+
+  // Shoulder level
+  let shoulderAngle = null;
+  if (conf('left_shoulder') && conf('right_shoulder')) {
+    const dy = kp.left_shoulder.y - kp.right_shoulder.y;
+    const dx = kp.left_shoulder.x - kp.right_shoulder.x;
+    shoulderAngle = Math.round(Math.abs(Math.atan2(dy, dx) * 180 / Math.PI));
+    scores.shoulder = Math.max(0, 100 - shoulderAngle * 4);
+  }
+
+  // Head forward (ear vs shoulder horizontal offset)
+  let headAngle = null;
+  if (conf('left_ear') && conf('left_shoulder')) {
+    const dx = Math.abs(kp.left_ear.x - kp.left_shoulder.x);
+    const dy = Math.abs(kp.left_ear.y - kp.left_shoulder.y);
+    headAngle = Math.round(Math.atan2(dx, dy) * 180 / Math.PI);
+    scores.head = Math.max(0, 100 - headAngle * 2);
+  } else if (conf('right_ear') && conf('right_shoulder')) {
+    const dx = Math.abs(kp.right_ear.x - kp.right_shoulder.x);
+    const dy = Math.abs(kp.right_ear.y - kp.right_shoulder.y);
+    headAngle = Math.round(Math.atan2(dx, dy) * 180 / Math.PI);
+    scores.head = Math.max(0, 100 - headAngle * 2);
+  }
+
+  // Symmetry
+  let symPct = null;
+  if (conf('left_shoulder') && conf('right_shoulder') && conf('left_hip') && conf('right_hip')) {
+    const leftH = Math.abs(kp.left_shoulder.y - kp.left_hip.y);
+    const rightH = Math.abs(kp.right_shoulder.y - kp.right_hip.y);
+    symPct = Math.round(100 - Math.abs(leftH - rightH) / Math.max(leftH, rightH, 1) * 100);
+    scores.sym = symPct;
+  }
+
+  const total = Math.round((scores.neck + scores.shoulder + scores.head + scores.sym) / 4);
+
+  return {
+    total,
+    neck: { score: scores.neck, angle: neckAngle },
+    shoulder: { score: scores.shoulder, angle: shoulderAngle },
+    head: { score: scores.head, angle: headAngle },
+    sym: { score: scores.sym, pct: symPct }
+  };
+}
+
+// ─── UI update ────────────────────────────────────────────────────────────────
+function scoreColor(s) {
+  if (s >= 80) return 'var(--good)';
+  if (s >= 60) return 'var(--warn)';
+  return 'var(--bad)';
+}
+
+function updateScoreUI(score) {
+  const s = score.total;
+  const c = scoreColor(s);
+  const circumference = 314;
+  const offset = circumference - (s / 100) * circumference;
+
+  ringFg.style.strokeDashoffset = offset;
+  ringFg.style.stroke = c;
+  ringNum.textContent = s;
+  ringNum.style.color = c;
+  camScoreNum.textContent = s;
+  camScoreNum.style.color = c;
+
+  postureLabel.textContent = s >= 80 ? '✓ Great posture!' : s >= 60 ? '⚠ Slight issues' : '✗ Fix your posture';
+  postureLabel.style.color = c;
+
+  // Angle cards
+  const setAngle = (valEl, barEl, value, label, max) => {
+    valEl.textContent = value !== null ? value + label : '--' + label;
+    const pct = value !== null ? Math.min(100, (value / max) * 100) : 0;
+    const col = pct < 40 ? 'var(--good)' : pct < 70 ? 'var(--warn)' : 'var(--bad)';
+    barEl.style.width = pct + '%';
+    barEl.style.background = col;
+    valEl.style.color = pct < 40 ? 'var(--good)' : pct < 70 ? 'var(--warn)' : 'var(--bad)';
+  };
+
+  setAngle(neckVal, neckBar, score.neck.angle, '°', 30);
+  setAngle(shoulderVal, shoulderBar, score.shoulder.angle, '°', 20);
+  setAngle(headVal, headBar, score.head.angle, '°', 40);
+
+  if (score.sym.pct !== null) {
+    symVal.textContent = score.sym.pct + '%';
+    const col = score.sym.pct > 80 ? 'var(--good)' : score.sym.pct > 60 ? 'var(--warn)' : 'var(--bad)';
+    symVal.style.color = col;
+    symBar.style.width = score.sym.pct + '%';
+    symBar.style.background = col;
+  }
+
+  // Alert bar (continuous)
+  alertBar.classList.add('visible');
+  if (s >= 80) {
+    alertBar.className = 'alert-bar visible good';
+    alertIcon.textContent = '✓';
+    alertMsg.textContent = 'Excellent! Keep it up.';
+  } else if (s >= 60) {
+    alertBar.className = 'alert-bar visible warn';
+    alertIcon.textContent = '⚠';
+    alertMsg.textContent = score.neck.angle > 15 ? 'Tilt your neck less' : score.shoulder.angle > 8 ? 'Level your shoulders' : 'Minor adjustments needed';
+  } else {
+    alertBar.className = 'alert-bar visible bad';
+    alertIcon.textContent = '✗';
+    alertMsg.textContent = score.head.angle > 25 ? 'Stop hunching forward!' : 'Sit up straight now!';
+  }
+}
+
+// ─── Alert ────────────────────────────────────────────────────────────────────
+function triggerAlert(score) {
+  alertCount++;
+  alertCountEl.textContent = alertCount;
+
+  // Shake camera wrapper
+  const wrap = document.getElementById('camWrapper');
+  wrap.classList.add('shake');
+  setTimeout(() => wrap.classList.remove('shake'), 500);
+
+  // Vibrate
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+
+  // Log entry
+  const now = new Date();
+  const t = now.toTimeString().slice(0,5);
+  const msg = score.total < 50 ? 'Very bad posture detected' : 'Poor posture — fix it!';
+  const cls = score.total < 50 ? 'bad' : 'warn';
+
+  const el = document.createElement('div');
+  el.className = `log-item ${cls}`;
+  el.innerHTML = `<span class="log-time">${t}</span><span>${msg} (${score.total}/100)</span>`;
+
+  const empty = alertLog.querySelector('div:not(.log-item)');
+  if (empty) alertLog.removeChild(empty);
+  alertLog.insertBefore(el, alertLog.firstChild);
+
+  if (alertLog.children.length > 10) alertLog.removeChild(alertLog.lastChild);
+  statusDot.classList.remove('active');
+  statusDot.classList.add('bad');
+  setTimeout(() => { statusDot.classList.remove('bad'); statusDot.classList.add('active'); }, 2000);
+}
+
+// ─── Skeleton Draw ────────────────────────────────────────────────────────────
+const SKELETON_PAIRS = [
+  ['left_shoulder','right_shoulder'],
+  ['left_shoulder','left_elbow'], ['left_elbow','left_wrist'],
+  ['right_shoulder','right_elbow'], ['right_elbow','right_wrist'],
+  ['left_shoulder','left_hip'], ['right_shoulder','right_hip'],
+  ['left_hip','right_hip'],
+  ['left_hip','left_knee'], ['left_knee','left_ankle'],
+  ['right_hip','right_knee'], ['right_knee','right_ankle'],
+  ['nose','left_eye'], ['nose','right_eye'],
+  ['left_eye','left_ear'], ['right_eye','right_ear'],
+  ['left_shoulder','nose'], ['right_shoulder','nose']
+];
+
+function drawSkeleton(kpMap, score) {
+  const c = score.total >= 80 ? '#00ff88' : score.total >= 60 ? '#ffb800' : '#ff3c6e';
+  const alpha = 0.8;
+
+  SKELETON_PAIRS.forEach(([a, b]) => {
+    const pa = kpMap[a], pb = kpMap[b];
+    if (!pa || !pb || pa.score < 0.3 || pb.score < 0.3) return;
+    ctx.beginPath();
+    ctx.moveTo(pa.x, pa.y);
+    ctx.lineTo(pb.x, pb.y);
+    ctx.strokeStyle = c;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  Object.values(kpMap).forEach(k => {
+    if (k.score < 0.3) return;
+    ctx.beginPath();
+    ctx.arc(k.x, k.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.globalAlpha = 0.9;
+    ctx.fill();
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+}
+
+// ─── Sparkline chart ──────────────────────────────────────────────────────────
+function drawChart() {
+  const w = chartCanvas.width = chartCanvas.offsetWidth * window.devicePixelRatio;
+  const h = chartCanvas.height = 70 * window.devicePixelRatio;
+  chartCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  const rw = chartCanvas.offsetWidth;
+  const rh = 70;
+  chartCtx.clearRect(0, 0, rw, rh);
+
+  if (scoreHistory.length < 2) return;
+
+  const step = rw / (scoreHistory.length - 1);
+
+  // Fill area
+  chartCtx.beginPath();
+  chartCtx.moveTo(0, rh);
+  scoreHistory.forEach((v, i) => {
+    chartCtx.lineTo(i * step, rh - (v / 100) * (rh - 10));
+  });
+  chartCtx.lineTo((scoreHistory.length - 1) * step, rh);
+  chartCtx.closePath();
+  chartCtx.fillStyle = 'rgba(0,255,136,0.06)';
+  chartCtx.fill();
+
+  // Line
+  chartCtx.beginPath();
+  scoreHistory.forEach((v, i) => {
+    const x = i * step;
+    const y = rh - (v / 100) * (rh - 10);
+    i === 0 ? chartCtx.moveTo(x, y) : chartCtx.lineTo(x, y);
+  });
+  chartCtx.strokeStyle = '#00ff88';
+  chartCtx.lineWidth = 1.5;
+  chartCtx.stroke();
+
+  // Threshold line
+  const thresh = parseInt(threshSlider.value);
+  const ty = rh - (thresh / 100) * (rh - 10);
+  chartCtx.beginPath();
+  chartCtx.setLineDash([4, 4]);
+  chartCtx.moveTo(0, ty);
+  chartCtx.lineTo(rw, ty);
+  chartCtx.strokeStyle = 'rgba(255,184,0,0.4)';
+  chartCtx.lineWidth = 1;
+  chartCtx.stroke();
+  chartCtx.setLineDash([]);
+
+  chartCtx.scale(1/window.devicePixelRatio, 1/window.devicePixelRatio);
+}
+</script>
+</body>
+</html>
