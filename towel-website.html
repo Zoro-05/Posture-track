@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINUM — Pure Egyptian Cotton</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   RESET + TOKENS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-back:cubic-bezier(.34,1.56,.64,1);
+  --f-display:'Cormorant Garamond',serif;
+  --f-body:'DM Sans',sans-serif;
+}
+[data-theme="light"]{
+  --bg:#FAFAF8;
+  --bg2:#F4F1EB;
+  --surface:#FFFFFF;
+  --border:#E8E3D8;
+  --border-soft:#F0EDE6;
+  --text:#18160F;
+  --text-2:#6E6860;
+  --text-3:#B0A99E;
+  --gold:#B8975A;
+  --gold-pale:#F5EDD8;
+  --marquee-bg:#18160F;
+  --marquee-text:#6E6860;
+  --card-glass:rgba(255,255,255,0.75);
+  --card-shadow:0 8px 40px rgba(0,0,0,0.08);
+  --loader-bg:#18160F;
+}
+[data-theme="dark"]{
+  --bg:#0E0C08;
+  --bg2:#161410;
+  --surface:#1E1B15;
+  --border:#2E2A22;
+  --border-soft:#252118;
+  --text:#F0EDE6;
+  --text-2:#A09880;
+  --text-3:#5C5448;
+  --gold:#C8A96E;
+  --gold-pale:#2A2218;
+  --marquee-bg:#080705;
+  --marquee-text:#5C5448;
+  --card-glass:rgba(20,18,12,0.8);
+  --card-shadow:0 8px 40px rgba(0,0,0,0.3);
+  --loader-bg:#0E0C08;
+}
+
+html{scroll-behavior:smooth;font-size:16px;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--f-body);
+  overflow-x:hidden;
+  cursor:none;
+  transition:background .5s var(--ease),color .5s var(--ease);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CUSTOM CURSOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#cursor{
+  position:fixed;z-index:10000;pointer-events:none;
+  top:0;left:0;
+  mix-blend-mode:difference;
+}
+#cursor-dot{
+  position:absolute;width:6px;height:6px;
+  background:#fff;border-radius:50%;
+  transform:translate(-50%,-50%);
+  transition:width .2s var(--ease),height .2s var(--ease);
+}
+#cursor-ring{
+  position:absolute;width:40px;height:40px;
+  border:1px solid rgba(255,255,255,0.6);
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  transition:width .35s var(--ease),height .35s var(--ease),border-color .3s;
+}
+body.hovering #cursor-dot{width:10px;height:10px;}
+body.hovering #cursor-ring{width:60px;height:60px;border-color:rgba(255,255,255,0.35);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   LOADER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#loader{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--loader-bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:24px;
+  transition:opacity .9s var(--ease),visibility .9s;
+}
+#loader.hide{opacity:0;visibility:hidden;}
+.ld-logo{
+  font-family:var(--f-display);font-size:2.8rem;font-weight:300;
+  letter-spacing:.45em;color:#F0EDE6;
+  overflow:hidden;
+}
+.ld-logo span{
+  display:inline-block;
+  animation:logoIn .8s var(--ease) forwards;
+  opacity:0;transform:translateY(100%);
+}
+@keyframes logoIn{to{opacity:1;transform:translateY(0)}}
+.ld-bar{width:160px;height:1px;background:rgba(255,255,255,0.1);}
+.ld-fill{height:100%;background:var(--gold);width:0;animation:barFill 1.4s var(--ease) forwards;}
+@keyframes barFill{to{width:100%}}
+.ld-pct{font-family:var(--f-body);font-size:.6rem;letter-spacing:.4em;color:rgba(255,255,255,.3);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   NAV
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:28px 52px;
+  transition:padding .4s var(--ease),background .4s,border-color .4s;
+  border-bottom:1px solid transparent;
+}
+nav.stuck{
+  padding:16px 52px;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom-color:var(--border);
+}
+.nav-logo{
+  font-family:var(--f-display);font-size:1.7rem;font-weight:300;
+  letter-spacing:.32em;text-decoration:none;
+  color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.5);
+  transition:color .4s,text-shadow .4s;
+}
+nav.stuck .nav-logo{color:var(--text);text-shadow:none;}
+
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{
+  font-size:.6rem;font-weight:300;letter-spacing:.38em;text-transform:uppercase;
+  color:rgba(255,255,255,.8);text-decoration:none;
+  text-shadow:0 1px 8px rgba(0,0,0,.5);
+  position:relative;transition:color .3s;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-2px;left:0;width:0;height:1px;
+  background:var(--gold);transition:width .35s var(--ease);
+}
+.nav-links a:hover{color:var(--gold);}
+.nav-links a:hover::after{width:100%;}
+nav.stuck .nav-links a{color:var(--text-2);text-shadow:none;}
+
+.nav-actions{display:flex;align-items:center;gap:16px;}
+
+/* Theme toggle */
+.toggle-pill{
+  position:relative;width:46px;height:25px;border-radius:13px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);
+  cursor:none;flex-shrink:0;transition:background .3s,border-color .3s;
+  display:flex;align-items:center;padding:0 4px;justify-content:space-between;
+}
+nav.stuck .toggle-pill{background:var(--bg2);border-color:var(--border);}
+.toggle-icons{display:contents;}
+.ti{font-size:.62rem;line-height:1;color:rgba(255,255,255,.7);transition:color .3s;}
+nav.stuck .ti{color:var(--text-3);}
+.toggle-knob{
+  position:absolute;left:3px;top:3px;
+  width:17px;height:17px;border-radius:50%;
+  background:#fff;
+  transition:transform .4s var(--ease-back),background .3s;
+  pointer-events:none;
+}
+[data-theme="dark"] .toggle-knob{transform:translateX(21px);background:var(--gold);}
+
+.nav-btn{
+  font-size:.6rem;font-weight:300;letter-spacing:.38em;text-transform:uppercase;
+  color:rgba(255,255,255,.8);background:transparent;
+  border:1px solid rgba(255,255,255,.28);
+  padding:9px 22px;cursor:none;
+  transition:all .3s;text-shadow:0 1px 8px rgba(0,0,0,.4);
+}
+nav.stuck .nav-btn{color:var(--text);border-color:var(--border);text-shadow:none;}
+.nav-btn:hover{background:var(--gold);color:#fff;border-color:var(--gold);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HERO — SCROLL EXPANSION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#hero-zone{height:300vh;position:relative;}
+.hero-sticky{position:sticky;top:0;height:100vh;overflow:hidden;}
+
+/* BG image - rendered as CSS background so it always works */
+.hero-bg{
+  position:absolute;inset:0;
+  /* Inline style will set background-image from JS after preload */
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  transition:opacity .1s linear;
+  will-change:opacity;
+}
+.hero-bg::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(
+    160deg,
+    rgba(20,16,10,.15) 0%,
+    rgba(20,16,10,.02) 40%,
+    rgba(20,16,10,.4) 100%
+  );
+}
+
+/* Scroll cue */
+.scroll-cue{
+  position:absolute;bottom:36px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:10px;z-index:20;
+  transition:opacity .3s;
+}
+.scroll-cue span{font-size:.55rem;letter-spacing:.5em;text-transform:uppercase;color:rgba(255,255,255,.7);}
+.sc-line{width:1px;height:48px;background:linear-gradient(to bottom,rgba(255,255,255,.7),transparent);animation:scPulse 2s ease-in-out infinite;}
+@keyframes scPulse{
+  0%{opacity:0;transform:scaleY(0);transform-origin:top;}
+  40%{opacity:1;transform:scaleY(1);transform-origin:top;}
+  100%{opacity:0;transform:scaleY(1);transform-origin:bottom;}
+}
+
+/* Hero words */
+.hw{
+  position:absolute;top:50%;
+  font-family:var(--f-display);
+  font-size:clamp(3rem,7.5vw,8rem);
+  font-weight:300;color:#FAFAF8;
+  letter-spacing:.1em;
+  text-shadow:0 4px 48px rgba(0,0,0,.3);
+  pointer-events:none;z-index:20;
+  white-space:nowrap;
+  will-change:transform;
+}
+.hw-l{right:calc(50% + 12px);transform:translateY(-50%);}
+.hw-r{left:calc(50% + 12px);transform:translateY(-50%);}
+
+.hero-sub{
+  position:absolute;left:50%;z-index:20;
+  font-family:var(--f-body);
+  font-size:.58rem;font-weight:300;
+  letter-spacing:.55em;text-transform:uppercase;
+  color:rgba(255,255,255,.65);
+  white-space:nowrap;pointer-events:none;
+  will-change:transform;
+}
+
+/* Expanding card */
+.hero-card{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  overflow:hidden;
+  border-radius:16px;
+  box-shadow:0 32px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06);
+  will-change:width,height;
+  z-index:10;
+}
+.hero-card-img{
+  width:100%;height:100%;
+  object-fit:cover;display:block;
+  /* Same src set by JS after preload */
+}
+.hero-card-dim{
+  position:absolute;inset:0;
+  background:rgba(0,0,0,.22);
+  transition:opacity .2s;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MARQUEE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.marquee-wrap{
+  background:var(--marquee-bg);padding:14px 0;overflow:hidden;
+  white-space:nowrap;position:relative;z-index:2;
+}
+.marquee-track{display:inline-flex;animation:mq 26s linear infinite;}
+.m-item{
+  display:inline-flex;align-items:center;gap:44px;padding-right:44px;
+  font-family:var(--f-body);font-size:.56rem;font-weight:300;
+  letter-spacing:.5em;text-transform:uppercase;color:var(--marquee-text);
+}
+.m-dot{width:3px;height:3px;background:var(--gold);border-radius:50%;flex-shrink:0;}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SECTION UTILITIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.sec{padding:120px 52px;position:relative;}
+.mw{max-width:1360px;margin-inline:auto;}
+.divider{height:1px;background:var(--border);max-width:1360px;margin:0 auto;}
+.label{
+  font-family:var(--f-body);font-size:.55rem;font-weight:300;
+  letter-spacing:.6em;text-transform:uppercase;color:var(--text-3);
+  margin-bottom:20px;display:flex;align-items:center;gap:14px;
+}
+.label::before{content:'';width:24px;height:1px;background:var(--gold);flex-shrink:0;}
+.label.c{justify-content:center;}
+.label.c::before{display:none;}
+.label.c::after{content:'';width:24px;height:1px;background:var(--gold);flex-shrink:0;}
+
+/* Reveal animations */
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal.up{opacity:1;transform:translateY(0);}
+.reveal-l{opacity:0;transform:translateX(-40px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal-l.up{opacity:1;transform:translateX(0);}
+.reveal-r{opacity:0;transform:translateX(40px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal-r.up{opacity:1;transform:translateX(0);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PHILOSOPHY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.phil-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+.phil-text h2{
+  font-family:var(--f-display);
+  font-size:clamp(2.4rem,4vw,4.8rem);
+  font-weight:300;line-height:1.08;font-style:italic;
+  color:var(--text);margin-bottom:32px;
+}
+.phil-text p{font-size:.88rem;font-weight:300;line-height:1.95;color:var(--text-2);margin-bottom:16px;max-width:440px;}
+.cta-btn{
+  display:inline-flex;align-items:center;gap:14px;
+  font-size:.6rem;font-weight:300;letter-spacing:.5em;text-transform:uppercase;
+  color:var(--text);border:1px solid var(--border);padding:15px 30px;
+  text-decoration:none;cursor:none;margin-top:32px;
+  transition:all .35s var(--ease);
+}
+.cta-btn:hover{background:var(--gold);color:#fff;border-color:var(--gold);}
+
+/* Parallax image container */
+.phil-img-outer{
+  position:relative;overflow:hidden;
+  border-radius:2px;
+}
+.phil-img-outer::before{
+  content:'';position:absolute;top:-18px;left:-18px;right:18px;bottom:18px;
+  border:1px solid var(--border);z-index:-1;transition:border-color .4s;
+  pointer-events:none;
+}
+.phil-img-inner{
+  height:600px;overflow:hidden;border-radius:2px;
+}
+.phil-img-inner img{
+  width:100%;height:130%;object-fit:cover;display:block;
+  transform:translateY(0);will-change:transform;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   COLLECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.col-header{text-align:center;margin-bottom:64px;}
+.col-header h2{
+  font-family:var(--f-display);font-size:clamp(2.4rem,4vw,4rem);
+  font-weight:300;color:var(--text);margin-bottom:16px;
+}
+.col-header p{font-size:.84rem;font-weight:300;line-height:1.85;color:var(--text-2);max-width:480px;margin-inline:auto;}
+.col-grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  grid-template-rows:auto auto;
+  gap:2px;
+}
+.col-item{
+  position:relative;overflow:hidden;cursor:none;
+  background:var(--bg2);
+}
+.col-item:nth-child(1){grid-column:1/6;grid-row:1/3;}
+.col-item:nth-child(2){grid-column:6/9;grid-row:1/2;}
+.col-item:nth-child(3){grid-column:9/13;grid-row:1/2;}
+.col-item:nth-child(4){grid-column:6/10;grid-row:2/3;}
+.col-item:nth-child(5){grid-column:10/13;grid-row:2/3;}
+
+.col-item img{
+  width:100%;height:360px;object-fit:cover;display:block;
+  transform:scale(1);
+  transition:transform 1s var(--ease);
+  will-change:transform;
+}
+.col-item:nth-child(1) img{height:100%;}
+.col-item:hover img{transform:scale(1.06);}
+
+.col-over{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(15,12,8,.82) 0%,rgba(15,12,8,0) 55%);
+  opacity:0;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:28px;
+  transition:opacity .45s var(--ease);
+}
+.col-item:hover .col-over{opacity:1;}
+.col-over h3{font-family:var(--f-display);font-size:1.7rem;font-weight:300;color:#FAFAF8;margin-bottom:4px;}
+.col-over small{font-size:.55rem;letter-spacing:.35em;text-transform:uppercase;color:rgba(200,169,110,.9);margin-bottom:18px;display:block;}
+.col-over-btn{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:.55rem;letter-spacing:.4em;text-transform:uppercase;
+  color:#FAFAF8;border:1px solid rgba(255,255,255,.35);
+  padding:9px 18px;background:transparent;cursor:none;
+  transition:all .3s;width:fit-content;
+}
+.col-over-btn:hover{background:rgba(255,255,255,.12);border-color:#fff;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DISPLAY CARDS (21st.dev) — dark section
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.dark-sec{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.dc-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+.dc-text h2{
+  font-family:var(--f-display);
+  font-size:clamp(2.2rem,3.5vw,4rem);
+  font-weight:300;color:var(--text);line-height:1.1;margin-bottom:24px;
+}
+.dc-text p{font-size:.86rem;font-weight:300;line-height:1.9;color:var(--text-2);margin-bottom:12px;max-width:440px;}
+
+/* Card stack */
+.dc-stack{
+  display:grid;grid-template-areas:'s';
+  place-items:center;
+  padding:50px 20px 90px;
+  perspective:800px;
+}
+.dc-card{
+  grid-area:s;
+  position:relative;
+  width:340px;height:142px;
+  border-radius:16px;
+  border:1px solid var(--border);
+  background:var(--card-glass);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:var(--card-shadow);
+  padding:18px 22px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  transform:skewY(-8deg);
+  transition:transform .55s var(--ease),filter .55s var(--ease),border-color .4s,box-shadow .4s;
+  cursor:none;
+  overflow:hidden;
+}
+/* right-edge gradient mask */
+.dc-card::after{
+  content:'';position:absolute;
+  right:-1px;top:-5%;
+  width:140px;height:115%;
+  background:linear-gradient(to left,var(--bg2) 30%,transparent);
+  pointer-events:none;border-radius:0 16px 16px 0;
+}
+.dc-card:nth-child(1){filter:grayscale(1) brightness(.9);}
+.dc-card:nth-child(1):hover{transform:skewY(-8deg) translateY(-42px);filter:none;box-shadow:0 20px 60px rgba(0,0,0,.14);}
+.dc-card:nth-child(2){transform:skewY(-8deg) translateX(56px) translateY(38px);filter:grayscale(.8) brightness(.9);}
+.dc-card:nth-child(2):hover{transform:skewY(-8deg) translateX(56px) translateY(2px);filter:none;box-shadow:0 20px 60px rgba(0,0,0,.14);}
+.dc-card:nth-child(3){transform:skewY(-8deg) translateX(112px) translateY(76px);}
+.dc-card:nth-child(3):hover{transform:skewY(-8deg) translateX(112px) translateY(40px);box-shadow:0 20px 60px rgba(0,0,0,.14);}
+
+.dc-top{display:flex;align-items:center;gap:10px;}
+.dc-icon-wrap{
+  width:28px;height:28px;border-radius:50%;
+  background:rgba(59,130,246,.15);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.dc-icon-wrap svg{width:13px;height:13px;fill:none;stroke:#60a5fa;stroke-width:1.8;}
+.dc-title{font-size:.96rem;font-weight:500;color:#60a5fa;}
+.dc-desc{font-size:.92rem;font-weight:300;color:var(--text);white-space:nowrap;}
+.dc-date{font-size:.7rem;color:var(--text-3);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MATERIAL STORY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.mat-grid{display:grid;grid-template-columns:1fr 1fr;gap:96px;align-items:start;}
+.mat-text h2{
+  font-family:var(--f-display);font-size:clamp(2.2rem,3.5vw,4rem);
+  font-weight:300;line-height:1.1;color:var(--text);margin-bottom:32px;
+}
+.mat-text p{font-size:.86rem;font-weight:300;line-height:1.9;color:var(--text-2);margin-bottom:14px;}
+.stats-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:32px;
+  margin-top:52px;padding-top:52px;border-top:1px solid var(--border);
+}
+.stat-n{
+  font-family:var(--f-display);font-size:3rem;font-weight:300;
+  color:var(--gold);line-height:1;margin-bottom:6px;
+}
+.stat-l{font-size:.55rem;font-weight:300;letter-spacing:.4em;text-transform:uppercase;color:var(--text-3);}
+
+.mat-imgs{display:grid;grid-template-columns:1fr 1fr;gap:2px;}
+.mat-img-item{overflow:hidden;}
+.mat-img-item img{
+  width:100%;height:280px;object-fit:cover;display:block;
+  transform:scale(1.05);
+  transition:transform .9s var(--ease);
+}
+.mat-img-item:hover img{transform:scale(1);}
+.mat-img-item:first-child{grid-column:span 2;}
+.mat-img-item:first-child img{height:340px;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FEATURED PRODUCT — 3D tilt card
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.feat-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:72px;align-items:center;}
+.feat-img-wrap{
+  position:relative;overflow:hidden;
+  cursor:none;
+  border-radius:2px;
+  transform-style:preserve-3d;
+  transition:transform .08s linear;
+  will-change:transform;
+}
+.feat-img-wrap img{
+  width:100%;height:680px;object-fit:cover;display:block;
+  transform:scale(1.04);
+  transition:transform .9s var(--ease);
+}
+.feat-img-wrap:hover img{transform:scale(1);}
+.feat-badge{
+  position:absolute;top:24px;left:24px;
+  background:var(--gold);color:#fff;
+  font-size:.5rem;font-weight:500;letter-spacing:.4em;text-transform:uppercase;
+  padding:7px 14px;border-radius:1px;
+}
+.feat-text h2{
+  font-family:var(--f-display);font-size:clamp(2rem,3vw,3.5rem);
+  font-weight:300;line-height:1.1;color:var(--text);margin-bottom:10px;
+}
+.feat-sub{font-size:.62rem;letter-spacing:.32em;text-transform:uppercase;color:var(--text-3);margin-bottom:28px;display:block;}
+.feat-text p{font-size:.86rem;font-weight:300;line-height:1.9;color:var(--text-2);margin-bottom:14px;max-width:400px;}
+
+.swatch-lbl{font-size:.58rem;font-weight:300;letter-spacing:.35em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px;}
+.swatch-row{display:flex;gap:10px;margin:20px 0 8px;}
+.swatch{
+  width:28px;height:28px;border-radius:50%;cursor:none;
+  position:relative;transition:transform .25s var(--ease-back);
+}
+.swatch:hover{transform:scale(1.18);}
+.swatch.active::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--text);}
+
+.price-row{display:flex;align-items:baseline;gap:12px;margin:28px 0 28px;}
+.p-main{font-family:var(--f-display);font-size:2.4rem;font-weight:300;color:var(--text);}
+.p-unit{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--text-3);}
+
+.btn-primary{
+  width:100%;max-width:360px;padding:18px 32px;
+  background:var(--text);color:var(--bg);
+  font-family:var(--f-body);font-size:.6rem;font-weight:300;
+  letter-spacing:.5em;text-transform:uppercase;
+  border:none;cursor:none;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  margin-bottom:12px;
+  transition:background .35s var(--ease),transform .2s var(--ease-back);
+  position:relative;overflow:hidden;
+}
+.btn-primary::before{
+  content:'';position:absolute;inset:0;
+  background:var(--gold);
+  transform:translateX(-101%);
+  transition:transform .4s var(--ease);
+}
+.btn-primary:hover::before{transform:translateX(0);}
+.btn-primary span{position:relative;z-index:1;}
+.btn-primary:hover{transform:translateY(-1px);}
+
+.btn-secondary{
+  width:100%;max-width:360px;padding:16px 32px;
+  background:transparent;color:var(--text-2);
+  font-family:var(--f-body);font-size:.6rem;font-weight:300;
+  letter-spacing:.5em;text-transform:uppercase;
+  border:1px solid var(--border);cursor:none;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:all .3s var(--ease);
+}
+.btn-secondary:hover{border-color:var(--text);color:var(--text);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FEATURES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.features-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1px;background:var(--border);
+  border:1px solid var(--border);
+}
+.fi-item{
+  background:var(--bg);
+  padding:48px 40px;
+  position:relative;overflow:hidden;
+  cursor:none;
+  transition:background .4s;
+}
+.fi-item::before{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--gold);transform:scaleX(0);transform-origin:left;
+  transition:transform .5s var(--ease);
+}
+.fi-item:hover{background:var(--gold-pale);}
+.fi-item:hover::before{transform:scaleX(1);}
+.fi-icon{
+  width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:24px;
+  transition:border-color .4s,background .4s;
+}
+.fi-item:hover .fi-icon{border-color:var(--gold);background:rgba(184,151,90,.1);}
+.fi-icon svg{width:18px;height:18px;stroke:var(--text-2);stroke-width:1.3;fill:none;transition:stroke .4s;}
+.fi-item:hover .fi-icon svg{stroke:var(--gold);}
+.fi-item h3{font-family:var(--f-display);font-size:1.3rem;font-weight:300;color:var(--text);margin-bottom:10px;}
+.fi-item p{font-size:.78rem;font-weight:300;line-height:1.85;color:var(--text-2);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TESTIMONIALS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.testi-inner{max-width:840px;margin-inline:auto;text-align:center;}
+.testi-inner > h2{
+  font-family:var(--f-display);
+  font-size:clamp(2rem,3vw,3.4rem);
+  font-weight:300;font-style:italic;
+  color:var(--text);margin-bottom:72px;
+}
+.testi-slide{display:none;animation:tFade .6s var(--ease);}
+.testi-slide.on{display:block;}
+@keyframes tFade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.testi-q{
+  font-family:var(--f-display);
+  font-size:clamp(1.3rem,2.2vw,1.9rem);
+  font-weight:300;font-style:italic;
+  line-height:1.6;color:var(--text);
+  margin-bottom:40px;
+}
+.testi-q::before,.testi-q::after{content:'"';color:var(--gold);}
+.testi-name{font-size:.58rem;letter-spacing:.5em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;}
+.testi-loc{font-size:.55rem;letter-spacing:.35em;color:var(--text-3);}
+.testi-dots{display:flex;justify-content:center;gap:10px;margin-top:52px;}
+.t-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--border);cursor:none;
+  transition:all .35s var(--ease);
+}
+.t-dot.on{background:var(--gold);transform:scale(1.5);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   NEWSLETTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.nl-inner{max-width:560px;margin-inline:auto;text-align:center;}
+.nl-divider{width:1px;height:60px;background:var(--border);margin:0 auto 60px;}
+.nl-inner h2{
+  font-family:var(--f-display);
+  font-size:clamp(2rem,3.5vw,3.2rem);
+  font-weight:300;line-height:1.15;
+  color:var(--text);margin-bottom:16px;
+}
+.nl-inner p{font-size:.82rem;font-weight:300;line-height:1.85;color:var(--text-2);margin-bottom:44px;}
+.nl-form{
+  display:flex;border:1px solid var(--border);
+  max-width:440px;margin-inline:auto;
+  transition:border-color .35s;
+}
+.nl-form:focus-within{border-color:var(--gold);}
+.nl-form input{
+  flex:1;padding:17px 20px;background:transparent;border:none;outline:none;
+  font-family:var(--f-body);font-size:.8rem;font-weight:300;
+  color:var(--text);
+}
+.nl-form input::placeholder{color:var(--text-3);}
+.nl-form button{
+  padding:17px 26px;background:var(--text);color:var(--bg);
+  border:none;font-family:var(--f-body);font-size:.55rem;
+  font-weight:300;letter-spacing:.44em;text-transform:uppercase;
+  cursor:none;transition:background .3s;white-space:nowrap;
+}
+.nl-form button:hover{background:var(--gold);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FOOTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+footer{background:var(--bg2);border-top:1px solid var(--border);}
+.ft-inner{
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;
+  gap:52px;padding:80px 52px 56px;
+  border-bottom:1px solid var(--border);
+  max-width:1360px;margin-inline:auto;
+}
+.ft-logo{
+  font-family:var(--f-display);font-size:2rem;font-weight:300;
+  letter-spacing:.35em;color:var(--text);display:block;margin-bottom:16px;
+}
+.ft-tag{font-size:.78rem;font-weight:300;line-height:1.9;color:var(--text-2);max-width:240px;}
+.ft-col h4{font-size:.54rem;font-weight:300;letter-spacing:.55em;text-transform:uppercase;color:var(--text-3);margin-bottom:20px;}
+.ft-col ul{list-style:none;}
+.ft-col li{margin-bottom:13px;}
+.ft-col a{
+  font-size:.8rem;font-weight:300;color:var(--text-2);
+  text-decoration:none;position:relative;display:inline-block;
+  transition:color .3s;
+}
+.ft-col a::after{content:'';position:absolute;bottom:-1px;left:0;width:0;height:1px;background:var(--gold);transition:width .35s var(--ease);}
+.ft-col a:hover{color:var(--gold);}
+.ft-col a:hover::after{width:100%;}
+.ft-bot{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:28px 52px;max-width:1360px;margin-inline:auto;
+}
+.ft-copy{font-size:.58rem;font-weight:300;color:var(--text-3);letter-spacing:.1em;}
+.ft-soc{display:flex;gap:20px;}
+.ft-soc a{font-size:.55rem;letter-spacing:.44em;text-transform:uppercase;color:var(--text-3);text-decoration:none;transition:color .3s;}
+.ft-soc a:hover{color:var(--gold);}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   NOISE OVERLAY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.noise{
+  position:fixed;inset:0;z-index:9998;pointer-events:none;
+  opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size:200px 200px;
+}
+[data-theme="light"] .noise{opacity:.03;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   RESPONSIVE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media(max-width:1100px){
+  .phil-grid,.dc-grid,.mat-grid,.feat-grid{grid-template-columns:1fr;gap:52px;}
+  .features-grid{grid-template-columns:1fr 1fr;}
+  .col-item:nth-child(1){grid-column:1/-1;grid-row:auto;}
+  .col-item:nth-child(n){grid-column:span 6;}
+  .ft-inner{grid-template-columns:1fr 1fr;gap:36px;}
+  .dc-stack{padding:30px 0 70px;}
+}
+@media(max-width:768px){
+  nav,nav.stuck{padding:16px 20px;}
+  .nav-links{display:none;}
+  .sec{padding:72px 20px;}
+  .features-grid{grid-template-columns:1fr;}
+  .col-grid{grid-template-columns:1fr;}
+  .col-item:nth-child(n){grid-column:auto;}
+  .ft-inner{grid-template-columns:1fr;padding:52px 20px 36px;}
+  .ft-bot{padding:24px 20px;flex-direction:column;gap:16px;}
+  .dc-card{width:280px;}
+}
+</style>
+</head>
+<body>
+
+<!-- noise texture -->
+<div class="noise" aria-hidden="true"></div>
+
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-logo">
+    <span style="animation-delay:0s">L</span><span style="animation-delay:.05s">I</span><span style="animation-delay:.1s">N</span><span style="animation-delay:.15s">U</span><span style="animation-delay:.2s">M</span>
+  </div>
+  <div class="ld-bar"><div class="ld-fill"></div></div>
+  <div class="ld-pct" id="ldPct">LOADING</div>
+</div>
+
+<!-- ═══ CURSOR ═══ -->
+<div id="cursor">
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav id="nav">
+  <a href="#" class="nav-logo">Linum</a>
+  <ul class="nav-links">
+    <li><a href="#collection">Collection</a></li>
+    <li><a href="#materials">Materials</a></li>
+    <li><a href="#featured">Featured</a></li>
+    <li><a href="#journal">Journal</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="toggle-pill" id="themeToggle" title="Switch theme">
+      <div class="toggle-icons">
+        <span class="ti">☀</span>
+        <span class="ti">☽</span>
+      </div>
+      <div class="toggle-knob"></div>
+    </div>
+    <button class="nav-btn">Bag (0)</button>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<div id="hero-zone">
+  <div class="hero-sticky" id="heroSticky">
+    <!-- BG: set by JS -->
+    <div class="hero-bg" id="heroBg"></div>
+
+    <!-- split title -->
+    <div class="hw hw-l" id="hwL">Pure</div>
+    <div class="hw hw-r" id="hwR">Comfort</div>
+
+    <!-- meta labels -->
+    <div class="hero-sub" id="hSubT" style="bottom:calc(50% + 218px)">Est. 2018 · Cairo, Egypt</div>
+    <div class="hero-sub" id="hSubB" style="top:calc(50% + 218px)">Scroll to explore</div>
+
+    <!-- expanding card: set by JS -->
+    <div class="hero-card" id="heroCard">
+      <img class="hero-card-img" id="heroCardImg" src="" alt="Linum luxury towels">
+      <div class="hero-card-dim" id="heroCardDim"></div>
+    </div>
+
+    <div class="scroll-cue" id="sCue">
+      <span>Scroll</span>
+      <div class="sc-line"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MAIN CONTENT ═══ -->
+<main id="main">
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span class="m-item">Egyptian Cotton<span class="m-dot"></span></span>
+      <span class="m-item">Handcrafted in Cairo<span class="m-dot"></span></span>
+      <span class="m-item">700 GSM Density<span class="m-dot"></span></span>
+      <span class="m-item">Certified Organic<span class="m-dot"></span></span>
+      <span class="m-item">Free Shipping over €150<span class="m-dot"></span></span>
+      <span class="m-item">30-Night Trial<span class="m-dot"></span></span>
+      <span class="m-item">Egyptian Cotton<span class="m-dot"></span></span>
+      <span class="m-item">Handcrafted in Cairo<span class="m-dot"></span></span>
+      <span class="m-item">700 GSM Density<span class="m-dot"></span></span>
+      <span class="m-item">Certified Organic<span class="m-dot"></span></span>
+      <span class="m-item">Free Shipping over €150<span class="m-dot"></span></span>
+      <span class="m-item">30-Night Trial<span class="m-dot"></span></span>
+    </div>
+  </div>
+
+  <!-- PHILOSOPHY -->
+  <section class="sec" id="philosophy">
+    <div class="mw phil-grid">
+      <div class="phil-text reveal-l">
+        <div class="label">Our Philosophy</div>
+        <h2>Woven from the finest threads of the Nile</h2>
+        <p>At Linum, we believe the finest moments happen in private — the quiet ritual of stepping from a warm bath, wrapping yourself in something extraordinary.</p>
+        <p>Every towel begins in the cotton fields of the Nile Delta, where long-staple fibres create a thread unlike anything else on earth.</p>
+        <a href="#collection" class="cta-btn">Explore the Collection <span>→</span></a>
+      </div>
+      <div class="reveal-r">
+        <div class="phil-img-outer">
+          <div class="phil-img-inner" id="philImgInner">
+            <img id="philImg" src="" alt="Egyptian cotton">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- COLLECTION -->
+  <section class="sec" id="collection">
+    <div class="mw">
+      <div class="col-header reveal">
+        <div class="label c">— The Collection —</div>
+        <h2>Crafted for Every Ritual</h2>
+        <p>From the morning shower to the evening bath, each piece elevates the everyday into the extraordinary.</p>
+      </div>
+      <div class="col-grid">
+        <div class="col-item reveal">
+          <img id="cImg1" src="" alt="Grand Bath Towel">
+          <div class="col-over"><h3>Grand Bath</h3><small>700 GSM · Egyptian Cotton</small><button class="col-over-btn">Shop Now →</button></div>
+        </div>
+        <div class="col-item reveal" style="transition-delay:.07s">
+          <img id="cImg2" src="" alt="Hand Towels">
+          <div class="col-over"><h3>Hand Towels</h3><small>500 GSM · Waffle Weave</small><button class="col-over-btn">Shop Now →</button></div>
+        </div>
+        <div class="col-item reveal" style="transition-delay:.14s">
+          <img id="cImg3" src="" alt="Guest Towels">
+          <div class="col-over"><h3>Guest Set</h3><small>600 GSM · Dobby Border</small><button class="col-over-btn">Shop Now →</button></div>
+        </div>
+        <div class="col-item reveal" style="transition-delay:.21s">
+          <img id="cImg4" src="" alt="Beach Towels">
+          <div class="col-over"><h3>Beach & Pool</h3><small>400 GSM · Lightweight</small><button class="col-over-btn">Shop Now →</button></div>
+        </div>
+        <div class="col-item reveal" style="transition-delay:.28s">
+          <img id="cImg5" src="" alt="Gift Sets">
+          <div class="col-over"><h3>Gift Sets</h3><small>Curated · Gift Wrapped</small><button class="col-over-btn">Shop Now →</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- DISPLAY CARDS — 21st.dev -->
+  <section class="sec dark-sec" id="reasons">
+    <div class="mw dc-grid">
+      <div class="dc-text reveal-l">
+        <div class="label">Why Linum</div>
+        <h2>Three reasons the world chooses us</h2>
+        <p>From the Nile fields to your bathroom, every step is governed by a single standard: perfection.</p>
+        <p>Our customers don't just buy towels — they invest in a ritual that genuinely improves their lives.</p>
+      </div>
+      <div class="dc-stack reveal-r">
+        <div class="dc-card">
+          <div class="dc-top">
+            <div class="dc-icon-wrap">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </div>
+            <span class="dc-title">Premium Quality</span>
+          </div>
+          <p class="dc-desc">700 GSM GOTS-certified Egyptian cotton</p>
+          <p class="dc-date">Verified · Bureau Veritas</p>
+        </div>
+        <div class="dc-card">
+          <div class="dc-top">
+            <div class="dc-icon-wrap">
+              <svg viewBox="0 0 24 24"><path d="M12 22C6.48 22 2 17.52 2 12S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10z"/><path d="M8 12l3 3 5-5"/></svg>
+            </div>
+            <span class="dc-title">30-Night Trial</span>
+          </div>
+          <p class="dc-desc">Full refund — zero questions asked</p>
+          <p class="dc-date">Guaranteed since day one</p>
+        </div>
+        <div class="dc-card">
+          <div class="dc-top">
+            <div class="dc-icon-wrap">
+              <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+            </div>
+            <span class="dc-title">Customer Love</span>
+          </div>
+          <p class="dc-desc">4.9★ from 12,400+ verified reviews</p>
+          <p class="dc-date">Updated daily</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- MATERIAL -->
+  <section class="sec" id="materials">
+    <div class="mw mat-grid">
+      <div class="reveal-l">
+        <div class="label">The Material</div>
+        <h2>Egyptian Long-Staple Cotton</h2>
+        <p>Fibres up to three times longer than standard varieties — producing extraordinary softness, durability, and a thread unlike anything else grown on earth.</p>
+        <p>Each strand is hand-combed and aligned for maximum performance. A towel that grows softer and more absorbent with every single wash.</p>
+        <div class="stats-grid">
+          <div><div class="stat-n">700</div><div class="stat-l">GSM Density</div></div>
+          <div><div class="stat-n">6×</div><div class="stat-l">Softer Than Standard</div></div>
+          <div><div class="stat-n">400+</div><div class="stat-l">Wash Guarantee</div></div>
+          <div><div class="stat-n">100%</div><div class="stat-l">Certified Organic</div></div>
+        </div>
+      </div>
+      <div class="mat-imgs reveal-r">
+        <div class="mat-img-item"><img id="mImg1" src="" alt="Cotton weave detail"></div>
+        <div class="mat-img-item"><img id="mImg2" src="" alt="Towel texture"></div>
+        <div class="mat-img-item"><img id="mImg3" src="" alt="Weaving atelier"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- FEATURED -->
+  <section class="sec" id="featured">
+    <div class="mw feat-grid">
+      <div class="feat-img-wrap reveal-l" id="tiltCard">
+        <img id="featImg" src="" alt="Signature Bath Towel">
+        <div class="feat-badge">Bestseller</div>
+      </div>
+      <div class="reveal-r">
+        <div class="label">Featured Product</div>
+        <h2>The Signature Bath Towel</h2>
+        <span class="feat-sub">700 GSM · Egyptian Long-Staple Cotton</span>
+        <p>Our most celebrated creation. Woven to 700 GSM, it wraps around you with the gentle weight of a cloud — instantly absorbent, endlessly soft.</p>
+        <p>Available in twelve colorways inspired by the natural palette of the Nile Valley.</p>
+        <div class="swatch-lbl" id="swLbl">Choose Colour — Dune</div>
+        <div class="swatch-row">
+          <div class="swatch active" style="background:#D4C4A8" data-name="Dune"></div>
+          <div class="swatch" style="background:#F5F0E8;box-shadow:inset 0 0 0 1px #ccc" data-name="Ivory"></div>
+          <div class="swatch" style="background:#9E8E78" data-name="Stone"></div>
+          <div class="swatch" style="background:#6B5B47" data-name="Earth"></div>
+          <div class="swatch" style="background:#1A1816" data-name="Noir"></div>
+          <div class="swatch" style="background:#7D9EA5" data-name="Mist"></div>
+        </div>
+        <div class="price-row">
+          <span class="p-main">€ 89</span>
+          <span class="p-unit">Per Towel</span>
+        </div>
+        <button class="btn-primary"><span>Add to Bag</span><span>→</span></button>
+        <button class="btn-secondary">♡ &nbsp; Save to Wishlist</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- WHY LINUM -->
+  <section class="sec" id="journal">
+    <div class="mw">
+      <div class="col-header reveal" style="margin-bottom:52px">
+        <div class="label c">— Why Linum —</div>
+        <h2>The Promise of Pure</h2>
+        <p>Every decision is guided by one obsession: the most extraordinary towel experience in the world.</p>
+      </div>
+      <div class="features-grid reveal">
+        <div class="fi-item">
+          <div class="fi-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <h3>30-Night Trial</h3>
+          <p>Not satisfied? Return it for a full refund, no questions asked. We're that confident.</p>
+        </div>
+        <div class="fi-item">
+          <div class="fi-icon"><svg viewBox="0 0 24 24"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/><path d="M8 12l3 3 5-5"/></svg></div>
+          <h3>Certified Organic</h3>
+          <p>GOTS certified from fibre to finish. No harsh chemicals — ever. Safe for your whole family.</p>
+        </div>
+        <div class="fi-item">
+          <div class="fi-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+          <h3>Artisan Crafted</h3>
+          <p>Woven by master artisans in our family-run atelier near Alexandria, carrying 200 years of craft.</p>
+        </div>
+        <div class="fi-item">
+          <div class="fi-icon"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></div>
+          <h3>Gets Better</h3>
+          <p>Unlike synthetics, our towels grow softer and more absorbent with every wash — improving over time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- TESTIMONIALS -->
+  <section class="sec" id="testi">
+    <div class="testi-inner">
+      <h2>Words from our community</h2>
+      <div id="tSlider">
+        <div class="testi-slide on">
+          <p class="testi-q">I've stayed in the world's finest hotels and nothing comes close to wrapping myself in my Linum towel every morning. It is the finest thing I own.</p>
+          <div class="testi-name">Isabelle M.</div><div class="testi-loc">Paris, France</div>
+        </div>
+        <div class="testi-slide">
+          <p class="testi-q">Every shower feels like a five-star spa. I've bought three sets now — one for each bathroom in my home.</p>
+          <div class="testi-name">James K.</div><div class="testi-loc">London, United Kingdom</div>
+        </div>
+        <div class="testi-slide">
+          <p class="testi-q">I gifted a set to my mother and she called me in tears. She said they were the most thoughtful, most beautiful gift she had ever received.</p>
+          <div class="testi-name">Sofia A.</div><div class="testi-loc">Milan, Italy</div>
+        </div>
+      </div>
+      <div class="testi-dots">
+        <div class="t-dot on" data-i="0"></div>
+        <div class="t-dot" data-i="1"></div>
+        <div class="t-dot" data-i="2"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider mw"></div>
+
+  <!-- NEWSLETTER -->
+  <section class="sec" id="nl">
+    <div class="nl-inner reveal">
+      <div class="nl-divider"></div>
+      <div class="label c">The Linum Letter</div>
+      <h2>Beauty, craft, and the art of living well</h2>
+      <p>Join for early collection access, care guides, and dispatches from our Cairo atelier.</p>
+      <div class="nl-form">
+        <input type="email" placeholder="Your email address">
+        <button>Subscribe</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="ft-inner">
+      <div>
+        <span class="ft-logo">Linum</span>
+        <p class="ft-tag">Woven from Egyptian long-staple cotton. Crafted by artisans. Designed for those who appreciate the finest things in life.</p>
+      </div>
+      <div class="ft-col">
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="#">Bath Towels</a></li>
+          <li><a href="#">Hand Towels</a></li>
+          <li><a href="#">Face Cloths</a></li>
+          <li><a href="#">Beach Collection</a></li>
+          <li><a href="#">Gift Sets</a></li>
+        </ul>
+      </div>
+      <div class="ft-col">
+        <h4>Discover</h4>
+        <ul>
+          <li><a href="#">Our Story</a></li>
+          <li><a href="#">The Atelier</a></li>
+          <li><a href="#">Sustainability</a></li>
+          <li><a href="#">Journal</a></li>
+          <li><a href="#">Press</a></li>
+        </ul>
+      </div>
+      <div class="ft-col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Care Guide</a></li>
+          <li><a href="#">Shipping</a></li>
+          <li><a href="#">Returns</a></li>
+          <li><a href="#">Size Guide</a></li>
+          <li><a href="#">Contact Us</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="ft-bot">
+      <p class="ft-copy">© 2025 Linum. All rights reserved. Cairo · Paris · London</p>
+      <div class="ft-soc">
+        <a href="#">Instagram</a>
+        <a href="#">Pinterest</a>
+        <a href="#">Facebook</a>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   IMAGE REGISTRY — all images defined here, preloaded via JS Image()
+   No Unsplash params that can break CORS or transform.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const IMGS = {
+  heroBg:   'https://images.unsplash.com/photo-1600369671738-acbd7d3e9e50?w=1920&q=80',
+  heroCard: 'https://images.unsplash.com/photo-1611269154421-4e27233ac5c5?w=1280&q=80',
+  phil:     'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80',
+  c1:       'https://images.unsplash.com/photo-1585412759449-38c96d90edd4?w=800&q=80',
+  c2:       'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800&q=80',
+  c3:       'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&q=80',
+  c4:       'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&q=80',
+  c5:       'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80',
+  m1:       'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&q=80',
+  m2:       'https://images.unsplash.com/photo-1629774631753-bbc33e952a7e?w=600&q=80',
+  m3:       'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&q=80',
+  feat:     'https://images.unsplash.com/photo-1585412759449-38c96d90edd4?w=900&q=80',
+};
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PRELOAD ALL IMAGES, THEN BOOT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const ldPct = document.getElementById('ldPct');
+const keys = Object.keys(IMGS);
+let loaded = 0;
+const cache = {};
+
+function preloadAll(cb) {
+  keys.forEach(k => {
+    const img = new Image();
+    img.onload = img.onerror = () => {
+      loaded++;
+      cache[k] = img.src;
+      ldPct.textContent = Math.round(loaded/keys.length*100) + '%';
+      if (loaded === keys.length) cb();
+    };
+    img.src = IMGS[k];
+  });
+}
+
+function applyImages() {
+  // Hero background via CSS background-image (most reliable)
+  document.getElementById('heroBg').style.backgroundImage = `url('${IMGS.heroBg}')`;
+  // Hero card
+  document.getElementById('heroCardImg').src = IMGS.heroCard;
+  // Philosophy
+  document.getElementById('philImg').src = IMGS.phil;
+  // Collection
+  document.getElementById('cImg1').src = IMGS.c1;
+  document.getElementById('cImg2').src = IMGS.c2;
+  document.getElementById('cImg3').src = IMGS.c3;
+  document.getElementById('cImg4').src = IMGS.c4;
+  document.getElementById('cImg5').src = IMGS.c5;
+  // Material
+  document.getElementById('mImg1').src = IMGS.m1;
+  document.getElementById('mImg2').src = IMGS.m2;
+  document.getElementById('mImg3').src = IMGS.m3;
+  // Featured
+  document.getElementById('featImg').src = IMGS.feat;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BOOT SEQUENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+preloadAll(() => {
+  applyImages();
+  // Small extra wait so loader feels intentional
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+    boot();
+  }, 300);
+});
+
+function boot() {
+  initTheme();
+  initCursor();
+  initNav();
+  initHeroScroll();
+  initParallax();
+  initReveals();
+  initTilt();
+  initSwatches();
+  initTestimonials();
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   THEME
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initTheme() {
+  const html = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  const saved = localStorage.getItem('linum-theme');
+  if (saved) html.dataset.theme = saved;
+  btn.addEventListener('click', () => {
+    const next = html.dataset.theme === 'light' ? 'dark' : 'light';
+    html.dataset.theme = next;
+    localStorage.setItem('linum-theme', next);
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CURSOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initCursor() {
+  const el = document.getElementById('cursor');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; el.style.left=mx+'px'; el.style.top=my+'px'; });
+  (function loop(){
+    rx+=(mx-rx)*.12; ry+=(my-ry)*.12;
+    // ring lags behind
+    document.getElementById('cursor-ring').style.cssText += `left:${rx}px;top:${ry}px;`;
+    requestAnimationFrame(loop);
+  })();
+  document.querySelectorAll('a,button,.swatch,.t-dot,.dc-card,.col-item,.fi-item,.feat-img-wrap').forEach(el=>{
+    el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+    el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   NAV SCROLL STATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initNav() {
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => nav.classList.toggle('stuck', window.scrollY > 50), {passive:true});
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HERO SCROLL EXPANSION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initHeroScroll() {
+  let prog=0, expanded=false;
+  const card  = document.getElementById('heroCard');
+  const bg    = document.getElementById('heroBg');
+  const hwL   = document.getElementById('hwL');
+  const hwR   = document.getElementById('hwR');
+  const sT    = document.getElementById('hSubT');
+  const sB    = document.getElementById('hSubB');
+  const dim   = document.getElementById('heroCardDim');
+  const cue   = document.getElementById('sCue');
+
+  function mob(){ return window.innerWidth < 768; }
+
+  function apply(p) {
+    const W = window.innerWidth, H = window.innerHeight, m = mob();
+    const wB = m?260:310, wE = Math.min(m?W*.97:1540, W*.97);
+    const hB = m?330:410, hE = Math.min(m?H*.93:840, H*.93);
+    const w = wB + p*(wE-wB);
+    const h = hB + p*(hE-hB);
+
+    card.style.width  = w+'px';
+    card.style.height = h+'px';
+    card.style.borderRadius = (16 - p*14)+'px';
+
+    const tx = p * (m ? 150 : 140);
+    hwL.style.transform = `translateY(-50%) translateX(-${tx}vw)`;
+    hwR.style.transform = `translateY(-50%) translateX(${tx}vw)`;
+    sT.style.transform  = `translateX(calc(-50% - ${tx}vw))`;
+    sB.style.transform  = `translateX(calc(-50% + ${tx}vw))`;
+
+    bg.style.opacity  = Math.max(0, 1 - p*1.5);
+    dim.style.opacity = Math.max(0, .22 - p*.22);
+    cue.style.opacity = Math.max(0, 1 - p*5);
+  }
+
+  function lock()   { document.body.style.overflow='hidden'; window.scrollTo(0,0); }
+  function unlock() { document.body.style.overflow=''; }
+  lock(); apply(0);
+
+  window.addEventListener('wheel', e => {
+    if(expanded) return;
+    e.preventDefault();
+    prog = Math.min(1, Math.max(0, prog + e.deltaY*.0011));
+    apply(prog);
+    if(prog>=1){ expanded=true; unlock(); }
+    else window.scrollTo(0,0);
+  },{passive:false});
+
+  let ty=0;
+  window.addEventListener('touchstart', e=>{ ty=e.touches[0].clientY; },{passive:true});
+  window.addEventListener('touchmove', e=>{
+    if(expanded) return;
+    e.preventDefault();
+    const d=ty-e.touches[0].clientY;
+    prog=Math.min(1,Math.max(0,prog+d*(d<0?.009:.006)));
+    apply(prog); ty=e.touches[0].clientY;
+    if(prog>=1){ expanded=true; unlock(); }
+    else window.scrollTo(0,0);
+  },{passive:false});
+
+  window.addEventListener('scroll', ()=>{
+    if(expanded && window.scrollY===0){ expanded=false; prog=1; lock(); }
+  },{passive:true});
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PARALLAX — philosophy image + hero bg
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initParallax() {
+  const philImg = document.getElementById('philImg');
+  const matImgs = document.querySelectorAll('.mat-img-item img');
+
+  function onScroll() {
+    const sy = window.scrollY;
+
+    // Philosophy parallax
+    const philInner = document.getElementById('philImgInner');
+    if(philInner) {
+      const rect = philInner.getBoundingClientRect();
+      const rel  = rect.top / window.innerHeight;
+      philImg.style.transform = `translateY(${rel * -60}px)`;
+    }
+
+    // Material images subtle parallax
+    matImgs.forEach((img,i) => {
+      const rect = img.getBoundingClientRect();
+      const rel  = rect.top / window.innerHeight;
+      img.style.transform = `scale(1.05) translateY(${rel * -30}px)`;
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, {passive:true});
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   REVEAL ON SCROLL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initReveals() {
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach((e,i) => {
+      if(e.isIntersecting){
+        const delay = parseFloat(e.target.style.transitionDelay||0)*1000;
+        setTimeout(()=>e.target.classList.add('up'), delay);
+        io.unobserve(e.target);
+      }
+    });
+  },{threshold:.12, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el=>io.observe(el));
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   3D TILT on featured image
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initTilt() {
+  const card = document.getElementById('tiltCard');
+  if(!card) return;
+  card.addEventListener('mousemove', e=>{
+    const r   = card.getBoundingClientRect();
+    const x   = (e.clientX - r.left) / r.width  - .5;
+    const y   = (e.clientY - r.top)  / r.height - .5;
+    card.style.transform = `perspective(900px) rotateY(${x*8}deg) rotateX(${-y*6}deg) scale(1.01)`;
+  });
+  card.addEventListener('mouseleave', ()=>{
+    card.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg) scale(1)';
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SWATCHES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initSwatches() {
+  document.querySelectorAll('.swatch').forEach(s=>{
+    s.addEventListener('click',function(){
+      document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('active'));
+      this.classList.add('active');
+      document.getElementById('swLbl').textContent='Choose Colour — '+this.dataset.name;
+    });
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TESTIMONIALS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initTestimonials() {
+  let cur=0;
+  const slides = document.querySelectorAll('.testi-slide');
+  const dots   = document.querySelectorAll('.t-dot');
+  function go(i){
+    slides[cur].classList.remove('on');
+    dots[cur].classList.remove('on');
+    cur=i;
+    slides[i].classList.add('on');
+    dots[i].classList.add('on');
+  }
+  dots.forEach(d=>d.addEventListener('click',()=>go(+d.dataset.i)));
+  setInterval(()=>go((cur+1)%slides.length), 5500);
+}
+</script>
+</body>
+</html>
